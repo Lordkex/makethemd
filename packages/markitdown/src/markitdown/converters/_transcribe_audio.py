@@ -2,6 +2,7 @@ import os
 import re
 import sys
 import tempfile
+import threading
 from typing import BinaryIO, Callable
 from .._exceptions import MissingDependencyException
 
@@ -26,16 +27,14 @@ _TQDM_RE = re.compile(
 )
 
 
-class _StderrInterceptor:
-    """Stderr proxy: átengedi az eredeti kimenetet és parse-olja a tqdm sorokat."""
+class _LineSplitter:
+    """Sorokra bontja a beírt szöveget; a tqdm a \r-rel frissített sort is lezártnak veszi."""
 
-    def __init__(self, on_line: Callable[[str], None], original):
+    def __init__(self, on_line: Callable[[str], None]):
         self._on_line = on_line
-        self._original = original
         self._buf = ""
 
-    def write(self, text: str):
-        self._original.write(text)
+    def feed(self, text: str) -> None:
         self._buf += text
         while True:
             ir = self._buf.find("\r")
@@ -47,11 +46,55 @@ class _StderrInterceptor:
             self._buf = self._buf[idx + 1 :]
             self._on_line(line)
 
+
+class _ThreadStderrRouter:
+    """Az egész folyamatra egyszer telepített stderr-proxy: mindent átenged az eredetire, és
+    minden szál saját sorait csak annak a szálnak a feldolgozójához juttatja.
+
+    Korábban minden átírás lecserélte a sys.stderr-t. Így két egyszerre futó átírás (vagy bármely
+    más, stderr-re író szál) összekeveredett, és a később végző átírás a másik proxyját állíthatta
+    vissza véglegesen. A Whisper tqdm-sávja az átírást futtató szálon íródik.
+    """
+
+    def __init__(self, original):
+        self._original = original
+        self._splitters: dict[int, _LineSplitter] = {}
+
+    def write(self, text: str):
+        written = self._original.write(text) if self._original is not None else len(text)
+        splitter = self._splitters.get(threading.get_ident())
+        if splitter is not None:
+            splitter.feed(text)
+        return written
+
     def flush(self):
-        self._original.flush()
+        if self._original is not None:
+            self._original.flush()
 
     def __getattr__(self, name):
         return getattr(self._original, name)
+
+
+_router_lock = threading.Lock()
+
+
+def _watch_thread_stderr(on_line: Callable[[str], None]) -> _ThreadStderrRouter:
+    """A hívó szál stderr-sorai mostantól az on_line-hoz is eljutnak."""
+    with _router_lock:
+        router = sys.stderr
+        if not isinstance(router, _ThreadStderrRouter):
+            router = sys.stderr = _ThreadStderrRouter(sys.stderr)
+        router._splitters[threading.get_ident()] = _LineSplitter(on_line)
+        return router
+
+
+def _unwatch_thread_stderr(router: _ThreadStderrRouter) -> None:
+    """Leveszi a hívó szál feldolgozóját; az utolsó után visszaáll az eredeti stderr."""
+    with _router_lock:
+        router._splitters.pop(threading.get_ident(), None)
+        # ha közben valaki más cserélte le a sys.stderr-t, azt nem írjuk felül
+        if not router._splitters and sys.stderr is router:
+            sys.stderr = router._original
 
 
 def _get_model(model_size: str, device: str):
@@ -106,9 +149,7 @@ def transcribe_audio(
                 f"   ⟳  {pct}%  {cur}/{total}  [{elapsed} < {remaining}  {float(fps):.0f} fr/s]"
             )
 
-    orig_stderr = sys.stderr
-    if progress_fn:
-        sys.stderr = _StderrInterceptor(_parse_line, orig_stderr)
+    router = _watch_thread_stderr(_parse_line) if progress_fn else None
 
     t0 = _time.monotonic()
     try:
@@ -132,7 +173,8 @@ def transcribe_audio(
             flush=True,
         )
     finally:
-        sys.stderr = orig_stderr
+        if router is not None:
+            _unwatch_thread_stderr(router)
         os.unlink(tmp_path)
 
     return "[No speech detected]" if not transcript else transcript
