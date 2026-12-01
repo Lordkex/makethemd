@@ -6,6 +6,8 @@ from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 OUTPUT_DIR = PROJECT_ROOT / "output"
+# A Flet alapból az indított szkript mellett keresné (python -m esetén makethemd/assets).
+ASSETS_DIR = PROJECT_ROOT / "assets"
 MARKITDOWN_DIR = PROJECT_ROOT / "packages" / "markitdown"
 # Helyi, gépenként keletkező adatok (beállítások, OCR-modellek és -cache), gitignore-ban.
 LOCAL_DIR = PROJECT_ROOT / ".local"

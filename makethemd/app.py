@@ -31,7 +31,7 @@ from makethemd.output_utils import (
     record_link_result, load_settings, save_settings, saved_output_dir,
 )
 from makethemd.ocr.ocr_utils import OCR_EXTENSIONS, convert_file_with_ocr, ensure_ocr_environment
-from makethemd.paths import OUTPUT_DIR
+from makethemd.paths import ASSETS_DIR, OUTPUT_DIR
 
 apply_saved_language()
 
@@ -152,17 +152,74 @@ def has_caption_track(url: str) -> bool:
 
 
 def screen_work_area() -> tuple[int, int, int, int] | None:
-    """A tálca nélküli képernyőterület (bal, felső, szélesség, magasság) Windowson, különben None."""
+    """A tálca/panelek nélküli képernyőterület (bal, felső, szélesség, magasság), vagy None."""
     try:
-        import ctypes
-        from ctypes import wintypes
-
-        rect = wintypes.RECT()
-        if ctypes.windll.user32.SystemParametersInfoW(0x0030, 0, ctypes.byref(rect), 0):  # SPI_GETWORKAREA
-            return rect.left, rect.top, rect.right - rect.left, rect.bottom - rect.top
+        if os.name == "nt":
+            return _windows_work_area()
+        return _x11_work_area()
     except Exception:
-        pass
+        return None
+
+
+def _windows_work_area() -> tuple[int, int, int, int] | None:
+    import ctypes
+    from ctypes import wintypes
+
+    rect = wintypes.RECT()
+    if ctypes.windll.user32.SystemParametersInfoW(0x0030, 0, ctypes.byref(rect), 0):  # SPI_GETWORKAREA
+        return rect.left, rect.top, rect.right - rect.left, rect.bottom - rect.top
     return None
+
+
+def _x11_work_area() -> tuple[int, int, int, int] | None:
+    """Linuxon a _NET_WORKAREA (felső sáv és dock nélkül). A GNOME Wayland alatt is
+    közzéteszi az Xwayland gyökérablakán, így új függőség nélkül olvasható."""
+    import ctypes
+    import ctypes.util
+    from ctypes import POINTER, byref, c_char_p, c_int, c_long, c_ulong, c_void_p
+
+    library = ctypes.util.find_library("X11")
+    if not library or not os.environ.get("DISPLAY"):
+        return None
+    x11 = ctypes.CDLL(library)
+    x11.XOpenDisplay.restype = c_void_p
+    x11.XOpenDisplay.argtypes = [c_char_p]
+    x11.XDefaultRootWindow.restype = c_ulong
+    x11.XDefaultRootWindow.argtypes = [c_void_p]
+    x11.XInternAtom.restype = c_ulong
+    x11.XInternAtom.argtypes = [c_void_p, c_char_p, c_int]
+    x11.XGetWindowProperty.argtypes = [
+        c_void_p, c_ulong, c_ulong, c_long, c_long, c_int, c_ulong,
+        POINTER(c_ulong), POINTER(c_int), POINTER(c_ulong), POINTER(c_ulong), POINTER(POINTER(c_ulong)),
+    ]
+    x11.XFree.argtypes = [c_void_p]
+    x11.XCloseDisplay.argtypes = [c_void_p]
+
+    display = x11.XOpenDisplay(None)
+    if not display:
+        return None
+    try:
+        atom = x11.XInternAtom(display, b"_NET_WORKAREA", True)
+        if not atom:
+            return None
+        actual_type, actual_format = c_ulong(), c_int()
+        count, remaining = c_ulong(), c_ulong()
+        data = POINTER(c_ulong)()
+        status = x11.XGetWindowProperty(
+            display, x11.XDefaultRootWindow(display), atom, 0, 4, False, 6,  # 6 = XA_CARDINAL
+            byref(actual_type), byref(actual_format), byref(count), byref(remaining), byref(data),
+        )
+        if status != 0 or not data:
+            return None
+        try:
+            # 32 bites formátumnál az elemek C long-ok; az első négy az aktuális munkaasztalé
+            if actual_format.value != 32 or count.value < 4:
+                return None
+            return tuple(int(data[i]) for i in range(4))
+        finally:
+            x11.XFree(data)
+    finally:
+        x11.XCloseDisplay(display)
 
 
 def invisible_bottom_border() -> int:
@@ -1744,4 +1801,4 @@ def main(page: ft.Page, restore: dict | None = None):
 
 
 if __name__ == "__main__":
-    ft.run(main)
+    ft.run(main, assets_dir=str(ASSETS_DIR))

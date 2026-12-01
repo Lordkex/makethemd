@@ -66,7 +66,8 @@ git clone https://github.com/Lordkex/makethemd.git
 cd makethemd
 ```
 
-Install Python 3.11–3.13 (3.12 recommended), then use the launcher for your operating system
+On Windows, install Python 3.11–3.13 (3.12 recommended); on Linux the launcher can install it
+for you. Then use the launcher for your operating system
 below. The first start creates `.venv` and installs the Python dependencies:
 
 - with an NVIDIA GPU and driver 560 or newer: the CUDA builds of PyTorch (Whisper) and
@@ -78,20 +79,27 @@ GPU build cannot use the card, the app falls back to the CPU build.
 
 ### Linux prerequisites
 
-Use a graphical desktop session and a Python installation with `venv` and Tkinter support.
-For example, on Ubuntu 24.04 with the system Python 3.12:
+Use a graphical desktop session. On the first start `./makethemd.sh` checks the requirements
+and installs what is missing:
+
+- **Python:** if no Python 3.11–3.13 with `venv` and Tkinter is found (for example on Ubuntu
+  26.04, which ships only Python 3.14), it offers to install Python 3.12 with
+  [uv](https://docs.astral.sh/uv/guides/install-python/). Everything stays inside the project
+  folder: uv (if it is not installed yet), the Python and its download cache go into `.local/uv`,
+  next to `.venv`. This needs no sudo, and deleting the project folder removes them.
+- **System packages:** GTK3 and libsecret (for the app window), `ffmpeg` and Node.js. On
+  apt-based distributions it asks before running `sudo apt-get install`; elsewhere it lists
+  what to install. Started without a terminal, it skips this step.
+- **Optional tools:** it only reminds you of `calibre` (extra e-book formats) and `exiftool`.
+
+To install the system packages yourself on Ubuntu:
 
 ```sh
-sudo apt install python3-venv python3-tk libgtk-3-0t64 libsecret-1-0
+sudo apt install libgtk-3-0t64 libsecret-1-0 ffmpeg nodejs
 ```
 
-If your distribution ships a newer Python, you can install 3.12 with
-[`uv python install 3.12`](https://docs.astral.sh/uv/guides/install-python/) and make sure
-`python3.12` is on your `PATH`. If an existing `.venv` uses an unsupported Python version,
-rename it before starting the launcher so it can create a new one.
-
-Install `ffmpeg` for audio and video processing, `nodejs` or Deno for yt-dlp downloads, and
-`calibre` for the extra e-book formats you use.
+If an existing `.venv` uses an unsupported Python version, rename or delete it before
+starting the launcher so it can create a new one.
 
 ---
 
