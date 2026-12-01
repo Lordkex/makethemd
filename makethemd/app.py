@@ -24,7 +24,7 @@ if local_appdata and Path(FFMPEG_BIN).is_dir() and FFMPEG_BIN not in _path_entri
 
 import flet as ft
 from markitdown import MarkItDown
-from markitdown.converters._url_utils import youtube_video_id
+from markitdown.converters._url_utils import fetch_public_url, youtube_video_id
 from markitdown.converters._youtube_converter import IS_YOUTUBE_TRANSCRIPT_CAPABLE
 from makethemd.facebook_audio import convert_to_mp3, download_facebook_audio, is_facebook_url
 from makethemd.i18n import LANGUAGES, get_language, set_language, t, tn
@@ -576,9 +576,8 @@ def _tiktok_caption_text(url: str, lang: str | None) -> str | None:
         # eredeti beszéd átirata, különben az első elérhető
         chosen = next((s for s in infos if s.get("Source") == "ASR"), None) or infos[0]
 
-    import requests
-
-    resp = requests.get(
+    # a TikTok-oldalból jövő cím: csak nyilvános https host (lásd fetch_public_url)
+    resp = fetch_public_url(
         chosen["Url"],
         headers={"User-Agent": "Mozilla/5.0", "Referer": "https://www.tiktok.com/"},
         timeout=20,
@@ -620,9 +619,8 @@ def _generic_captions(url: str, lang: str | None) -> str | None:
     if chosen is None:
         return None  # csak ismeretlen formátum van → inkább Whisper
 
-    import requests
-
-    resp = requests.get(chosen["url"], timeout=20)
+    # az oldal adataiból (yt-dlp) jövő cím: csak nyilvános https host
+    resp = fetch_public_url(chosen["url"], timeout=20)
     resp.raise_for_status()
     return _subtitle_to_text(resp.text) or None
 

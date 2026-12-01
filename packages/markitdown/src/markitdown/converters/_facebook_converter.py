@@ -2,13 +2,12 @@ from html import escape as html_escape
 import bs4
 import json
 import re
-import requests
 from typing import Any, BinaryIO, Dict, List, Optional
 from urllib.parse import unquote
 
 from .._base_converter import DocumentConverter, DocumentConverterResult
 from .._stream_info import StreamInfo
-from ._url_utils import host_matches
+from ._url_utils import fetch_public_url, host_matches
 
 
 ACCEPTED_MIME_TYPE_PREFIXES = ["text/html", "application/xhtml"]
@@ -70,7 +69,8 @@ class FacebookConverter(DocumentConverter):
     def _fetch_facebook_transcript(self, transcript_urls: List[str], headers: Dict[str, str]) -> Optional[str]:
         for url in transcript_urls:
             try:
-                response = requests.get(url, headers=headers, timeout=15)
+                # the page chooses these URLs: only public https hosts (see fetch_public_url)
+                response = fetch_public_url(url, headers=headers, timeout=15)
                 if response.status_code != 200:
                     continue
                 text = response.text

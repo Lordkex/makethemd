@@ -11,7 +11,12 @@ from markitdown._stream_info import StreamInfo
 from markitdown.converters import _transcribe_audio
 from markitdown.converters._facebook_converter import FacebookConverter
 from markitdown.converters._tiktok_converter import TikTokConverter
-from markitdown.converters._url_utils import host_matches, youtube_video_id
+from unittest.mock import MagicMock, patch
+
+from markitdown.converters import _url_utils
+from markitdown.converters._url_utils import (
+    fetch_public_url, host_matches, is_public_https_url, youtube_video_id,
+)
 from markitdown.converters._youtube_converter import YouTubeConverter
 
 
@@ -102,6 +107,62 @@ class ConverterGuardTests(unittest.TestCase):
     def test_tqdm_progress_parses_runs_over_an_hour(self):
         line = " 50%|#####     | 9434/18868 [1:02:03<1:02:03, 2.53frames/s]"
         self.assertIsNotNone(_transcribe_audio._TQDM_RE.search(line))
+
+
+def response(status=200, location=None, text=""):
+    resp = MagicMock(status_code=status, text=text, is_redirect=location is not None)
+    resp.headers = {"location": location} if location else {}
+    return resp
+
+
+class PageSuppliedUrlTests(unittest.TestCase):
+    """Caption URLs read from a page must not reach local or non-https addresses (SSRF)."""
+
+    def test_public_https_urls_are_allowed(self):
+        for url in ("https://v16-webapp.tiktok.com/sub.vtt", "https://scontent.xx.fbcdn.net/t.vtt",
+                    "https://8.8.8.8/x", "https://[2606:4700::1111]/x"):
+            with self.subTest(url=url):
+                self.assertTrue(is_public_https_url(url))
+
+    def test_local_plain_http_and_disguised_addresses_are_refused(self):
+        for url in ("http://v16-webapp.tiktok.com/sub.vtt", "file:///etc/passwd", "ftp://example.com/a",
+                    "https://localhost/x", "https://api.localhost/x", "https://printer.local/x",
+                    "https://router/x", "https://127.0.0.1/x", "https://192.168.1.1/x", "https://10.0.0.5/x",
+                    "https://169.254.169.254/latest/meta-data", "https://[::1]/x", "https://127.1/x",
+                    "https://0x7f.1/x", "https://2130706433/x", "https:///nohost", "https://[bad/x"):
+            with self.subTest(url=url):
+                self.assertFalse(is_public_https_url(url))
+
+    def test_redirect_to_a_local_address_is_not_followed(self):
+        with patch.object(_url_utils.requests, "get",
+                          side_effect=[response(302, "http://192.168.1.1/admin")]) as get:
+            with self.assertRaises(ValueError):
+                fetch_public_url("https://cdn.example.com/sub.vtt", timeout=5)
+        get.assert_called_once_with("https://cdn.example.com/sub.vtt", allow_redirects=False, timeout=5)
+
+    def test_public_redirect_is_followed(self):
+        final = response(200, text="WEBVTT")
+        with patch.object(_url_utils.requests, "get",
+                          side_effect=[response(301, "/v2/sub.vtt"), final]) as get:
+            self.assertIs(fetch_public_url("https://cdn.example.com/sub.vtt"), final)
+        self.assertEqual(get.call_args.args[0], "https://cdn.example.com/v2/sub.vtt")
+
+    def test_endless_redirects_stop(self):
+        with patch.object(_url_utils.requests, "get",
+                          side_effect=lambda *a, **k: response(302, "https://cdn.example.com/loop")):
+            with self.assertRaises(ValueError):
+                fetch_public_url("https://cdn.example.com/loop")
+
+    def test_converters_skip_local_caption_urls(self):
+        vtt = "WEBVTT\n\n00:00.000 --> 00:01.000\nhello\n"
+        with patch.object(_url_utils.requests, "get", return_value=response(text=vtt)) as get:
+            self.assertIsNone(FacebookConverter()._fetch_facebook_transcript(
+                ["http://127.0.0.1:8080/t.vtt", "https://192.168.0.1/t.vtt"], {}))
+            self.assertIsNone(TikTokConverter()._fetch_transcript(
+                [{"Url": "https://localhost/sub.vtt"}], {}))
+            get.assert_not_called()
+            self.assertEqual(TikTokConverter()._fetch_transcript(
+                [{"Url": "https://v16-webapp.tiktok.com/sub.vtt"}], {}), "hello")
 
 
 class RunGuardTests(unittest.TestCase):

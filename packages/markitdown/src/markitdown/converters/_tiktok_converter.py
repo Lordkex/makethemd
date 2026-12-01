@@ -1,13 +1,12 @@
 from html import escape as html_escape
 import bs4
 import json
-import requests
 from typing import Any, BinaryIO, Dict, Optional
 from urllib.parse import unquote
 
 from .._base_converter import DocumentConverter, DocumentConverterResult
 from .._stream_info import StreamInfo
-from ._url_utils import host_matches
+from ._url_utils import fetch_public_url, host_matches
 
 
 ACCEPTED_MIME_TYPE_PREFIXES = ["text/html", "application/xhtml"]
@@ -82,7 +81,8 @@ class TikTokConverter(DocumentConverter):
             if not url:
                 continue
             try:
-                resp = requests.get(url, headers=headers, timeout=10)
+                # the page chooses these URLs: only public https hosts (see fetch_public_url)
+                resp = fetch_public_url(url, headers=headers, timeout=10)
                 if resp.status_code == 200:
                     return self._extract_webvtt_transcript(resp.text)
             except Exception:
