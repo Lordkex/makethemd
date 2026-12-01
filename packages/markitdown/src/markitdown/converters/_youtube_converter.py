@@ -38,6 +38,16 @@ ACCEPTED_FILE_EXTENSIONS = [
 ]
 
 
+class YouTubeConverterResult(DocumentConverterResult):
+    """A YouTube page result. ``transcript_blocked`` is True when the caption API refused the
+    request (RequestBlocked, typically a temporary IP block), so the caller does not have to
+    guess the reason for a missing transcript."""
+
+    def __init__(self, markdown: str, *, title: Union[str, None] = None, transcript_blocked: bool = False):
+        super().__init__(markdown, title=title)
+        self.transcript_blocked = transcript_blocked
+
+
 class YouTubeConverter(DocumentConverter):
     """Handle YouTube specially, focusing on the video title, description, and transcript."""
 
@@ -151,58 +161,70 @@ class YouTubeConverter(DocumentConverter):
         if description:
             webpage_text += f"\n### Description\n{description}\n"
 
-        if IS_YOUTUBE_TRANSCRIPT_CAPABLE:
-            ytt_api = YouTubeTranscriptApi()
-            transcript_text = ""
-            video_id = youtube_video_id(unquote(stream_info.url or ""))
-            if video_id:
-                transcript_list = ytt_api.list(video_id)
-                languages = ["en"]
-                for transcript in transcript_list:
-                    languages.append(transcript.language_code)
-                    break
-                try:
-                    youtube_transcript_languages = kwargs.get(
-                        "youtube_transcript_languages", languages
-                    )
-                    # Retry the transcript fetching operation
-                    transcript = self._retry_operation(
-                        lambda: ytt_api.fetch(
-                            video_id, languages=youtube_transcript_languages
-                        ),
-                        retries=3,  # Retry 3 times
-                        delay=2,  # 2 seconds delay between retries
-                    )
-
-                    if transcript:
-                        transcript_text = " ".join(
-                            [part.text for part in transcript]
-                        )  # type: ignore
-                except RequestBlocked:
-                    # IP-blokk: a fordítás újabb kérés lenne, és csak meghosszabbítaná a tiltást
-                    raise
-                except Exception as e:
-                    # No transcript available
-                    if len(languages) == 1:
-                        print(f"Error fetching transcript: {e}")
-                    else:
-                        # Translate transcript into first kwarg
-                        transcript = (
-                            transcript_list.find_transcript(languages)
-                            .translate(youtube_transcript_languages[0])
-                            .fetch()
-                        )
-                        transcript_text = " ".join([part.text for part in transcript])
+        transcript_blocked = False
+        video_id = youtube_video_id(unquote(stream_info.url or ""))
+        if IS_YOUTUBE_TRANSCRIPT_CAPABLE and video_id:
+            try:
+                transcript_text = self._fetch_transcript(video_id, kwargs)
+            except RequestBlocked:
+                # IP-blokk: nem kérünk tovább (csak meghosszabbítaná a tiltást), de az app megtudja.
+                # Kivételként a MarkItDown elnyelné, és a HTML-konverter eredményét adná vissza.
+                transcript_blocked = True
+                transcript_text = ""
             if transcript_text:
                 webpage_text += f"\n### Transcript\n{transcript_text}\n"
 
         title = title if title else (soup.title.string if soup.title else "")
         assert isinstance(title, str)
 
-        return DocumentConverterResult(
+        return YouTubeConverterResult(
             markdown=webpage_text,
             title=title,
+            transcript_blocked=transcript_blocked,
         )
+
+    def _fetch_transcript(self, video_id: str, kwargs: Dict[str, Any]) -> str:
+        """The transcript text ('' if none). RequestBlocked propagates to the caller."""
+        ytt_api = YouTubeTranscriptApi()
+        transcript_text = ""
+        transcript_list = ytt_api.list(video_id)
+        languages = ["en"]
+        for transcript in transcript_list:
+            languages.append(transcript.language_code)
+            break
+        try:
+            youtube_transcript_languages = kwargs.get(
+                "youtube_transcript_languages", languages
+            )
+            # Retry the transcript fetching operation
+            transcript = self._retry_operation(
+                lambda: ytt_api.fetch(
+                    video_id, languages=youtube_transcript_languages
+                ),
+                retries=3,  # Retry 3 times
+                delay=2,  # 2 seconds delay between retries
+            )
+
+            if transcript:
+                transcript_text = " ".join(
+                    [part.text for part in transcript]
+                )  # type: ignore
+        except RequestBlocked:
+            # IP-blokk: a fordítás újabb kérés lenne, és csak meghosszabbítaná a tiltást
+            raise
+        except Exception as e:
+            # No transcript available
+            if len(languages) == 1:
+                print(f"Error fetching transcript: {e}")
+            else:
+                # Translate transcript into first kwarg
+                transcript = (
+                    transcript_list.find_transcript(languages)
+                    .translate(youtube_transcript_languages[0])
+                    .fetch()
+                )
+                transcript_text = " ".join([part.text for part in transcript])
+        return transcript_text
 
     def _get(
         self,

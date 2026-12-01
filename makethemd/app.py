@@ -362,19 +362,19 @@ def youtube_metadata_markdown(meta: dict) -> str:
     return text
 
 
-def ensure_real_transcript(url: str, text: str) -> None:
+def ensure_real_transcript(url: str, text: str, blocked: bool = False) -> None:
     """YouTube-linkeknél ellenőrzi, hogy tényleg készült-e átirat.
 
-    A markitdown, ha nem éri el a feliratot, csendben visszaesik a weboldal
-    szövegére (menü/lábléc), és azt "sikeres" kimenetként adja vissza. Ilyenkor
-    yt-dlp-vel kiderítjük a VALÓDI okot (nincs felirat vs. API-blokk), és
-    TranscriptMissingError-t dobunk, hogy ne szülessen félrevezető, üres .md fájl.
+    A markitdown, ha nem éri el a feliratot, átirat nélküli szöveget ad vissza, és azt
+    "sikeres" kimenetként kezeli. Ilyenkor TranscriptMissingError-t dobunk, hogy ne szülessen
+    félrevezető, üres .md fájl. A `blocked` a YouTube-konverter jelzése arról, hogy a felirat-API
+    ténylegesen letiltotta a kérést (RequestBlocked); a többi okot yt-dlp-vel derítjük ki.
     """
     if not is_youtube_url(url) or "### Transcript" in text:
         return
     info = probe_media_info(url)
     if info is None:
-        raise TranscriptMissingError(t("err_no_info"))
+        raise TranscriptMissingError(t("err_captions_blocked" if blocked else "err_no_info"), blocked=blocked)
     candidate = {
         "url": url,
         "title": info.get("title") or url,
@@ -383,12 +383,15 @@ def ensure_real_transcript(url: str, text: str) -> None:
         "tags": info.get("tags") or [],
         "description": info.get("description") or "",
     }
+    if blocked:
+        raise TranscriptMissingError(t("err_captions_blocked"), candidate, blocked=True)
     if not (info.get("subtitles") or info.get("automatic_captions")):
         raise TranscriptMissingError(t("err_no_captions"), candidate)
     if not IS_YOUTUBE_TRANSCRIPT_CAPABLE:
-        # a csomag nélkül a felirat-API-t meg sem hívtuk, tehát ez nem IP-tiltás
+        # a csomag nélkül a felirat-API-t meg sem hívtuk
         raise TranscriptMissingError(t("err_transcript_lib_missing"), candidate)
-    raise TranscriptMissingError(t("err_captions_blocked"), candidate, blocked=True)
+    # van felirat, az API nem tiltott le, mégsem jött meg (pl. a kért nyelv vagy a fordítás hibája)
+    raise TranscriptMissingError(t("err_transcript_fetch_failed"), candidate)
 
 
 def _safe_name_part(value: str, limit: int) -> str:
@@ -649,8 +652,9 @@ def fetch_media_captions(url: str, lang: str | None) -> str | None:
 def convert_link(md, url: str, lang: str | None, model: str = "turbo", progress_fn=None) -> tuple[str, str]:
     """Az egyedi URL és a linklista közös felirat-/Whisper-útvonala."""
     if not is_media_site(url):
-        text = md.convert(url).text_content
-        ensure_real_transcript(url, text)
+        result = md.convert(url)
+        text = result.text_content
+        ensure_real_transcript(url, text, blocked=getattr(result, "transcript_blocked", False))
         return text, ""
 
     facebook = is_facebook_url(url)

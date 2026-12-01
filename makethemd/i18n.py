@@ -137,6 +137,8 @@ STRINGS: dict[str, dict[str, str]] = {
                        "YouTube átmenetileg blokkolja a kéréseket erről a hálózatról.",
         "err_no_captions": "a videónak NINCS FELIRATA a YouTube-on (se kézi, se automatikus), "
                            "ezért nem készült átirat. Whisper-átírással viszont elkészíthető.",
+        "err_transcript_fetch_failed": "a videónak van felirata, de nem sikerült letölteni (ez nem IP-tiltás), "
+                                       "ezért nem készült átirat. Whisper-átírással viszont elkészíthető.",
         "err_captions_blocked": "a videónak van felirata, de a YouTube felirat-API nem adta ki – "
                                 "valószínűleg túl sok kérés miatt átmenetileg blokkolta az IP-címedet. "
                                 "Válts hálózatot vagy várj néhány órát; a Whisper-átírás így is működik.",
@@ -365,6 +367,8 @@ STRINGS: dict[str, dict[str, str]] = {
                        "temporarily blocking requests from this network.",
         "err_no_captions": "the video has NO CAPTIONS on YouTube (neither manual nor automatic), "
                            "so no transcript was created. It can still be transcribed with Whisper.",
+        "err_transcript_fetch_failed": "the video has captions, but they could not be downloaded (this is not an "
+                                       "IP block), so no transcript was created. It can still be transcribed with Whisper.",
         "err_captions_blocked": "the video has captions, but the YouTube caption API did not serve them – "
                                 "your IP address is probably blocked temporarily after too many requests. "
                                 "Switch networks or wait a few hours; Whisper transcription still works.",
