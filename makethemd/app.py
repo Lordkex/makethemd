@@ -3,6 +3,7 @@ import os
 import re
 import subprocess
 import shutil
+import sys
 import tempfile
 import threading
 import time
@@ -41,7 +42,7 @@ apply_saved_language()
 logging.getLogger("pdfminer").setLevel(logging.ERROR)
 logging.getLogger("pdfminer").propagate = False
 
-# abszolút út: a felirat-lekérés átmenetileg cwd-t vált (yt-dlp write_pages), a mentés ne csússzon el
+# a projekt gyökeréhez kötött abszolút út, így nem függ attól, honnan indul a program
 OUTPUT = OUTPUT_DIR
 OUTPUT.mkdir(exist_ok=True)
 
@@ -525,6 +526,30 @@ def _subtitle_to_text(data: str) -> str:
     return "\n".join(out).strip()
 
 
+# A yt-dlp parancssori megfelelői a YTDLP_BASE_OPTS-nak (a konfigfájlokat a Python-API sem olvassa).
+_YTDLP_CLI_BASE = ["--ignore-config", "--color", "no_color", "--js-runtimes", "deno", "--js-runtimes", "node"]
+_YTDLP_DUMP_TIMEOUT_S = 120
+
+
+def _ytdlp_page_dumps(url: str) -> str:
+    """A yt-dlp által az URL feldolgozása közben letöltött oldalak szövege, összefűzve.
+
+    A write_pages a munkakönyvtárba írja a .dump fájlokat, és ennek nincs útvonal-beállítása.
+    Ezért a yt-dlp külön folyamatban fut, a munkakönyvtára egy ideiglenes mappa: az os.chdir
+    az egész programra hatna, és egy közben futó másik szál relatív útjai is elcsúsznának.
+    A kilépési kód nem számít: a mentett oldalak hiba esetén is használhatók.
+    """
+    with tempfile.TemporaryDirectory(prefix="ttsub_") as dump_dir:
+        subprocess.run(
+            [sys.executable, "-m", "yt_dlp", *_YTDLP_CLI_BASE, "--quiet", "--no-warnings",
+             "--skip-download", "--write-pages", "--", url],
+            cwd=dump_dir, capture_output=True, timeout=_YTDLP_DUMP_TIMEOUT_S,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+        )
+        return "\n".join(path.read_text(encoding="utf-8", errors="ignore")
+                         for path in sorted(Path(dump_dir).glob("*.dump")))
+
+
 def _tiktok_caption_text(url: str, lang: str | None) -> str | None:
     """TikTok auto-generált feliratát szedi le (Whisper nélkül), a yt-tól megszokott módon.
 
@@ -534,25 +559,7 @@ def _tiktok_caption_text(url: str, lang: str | None) -> str | None:
     """
     import json as _json
 
-    import yt_dlp
-
-    # A write_pages a cwd-be írja a .dump-ot → ideiglenes mappába váltunk, utána visszaállítunk.
-    dump_dir = tempfile.mkdtemp(prefix="ttsub_")
-    cwd = os.getcwd()
-    html = ""
-    try:
-        os.chdir(dump_dir)
-        opts = {**YTDLP_BASE_OPTS, "quiet": True, "no_warnings": True, "skip_download": True,
-                "write_pages": True}
-        with yt_dlp.YoutubeDL(opts) as ydl:  # type: ignore[arg-type]
-            ydl.extract_info(url, download=False)
-        dumps = [f for f in os.listdir(dump_dir) if f.endswith(".dump")]
-        if dumps:
-            html = Path(dump_dir, dumps[0]).read_text(encoding="utf-8", errors="ignore")
-    finally:
-        os.chdir(cwd)
-        shutil.rmtree(dump_dir, ignore_errors=True)
-
+    html = _ytdlp_page_dumps(url)
     m = re.search(r'"subtitleInfos":(\[[^\]]*\])', html)
     if not m:
         return None
