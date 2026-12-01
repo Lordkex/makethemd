@@ -2,11 +2,12 @@
 # MakeThemd launcher for Linux.
 #
 # First start (no working .venv yet): checks the requirements and installs what is missing.
-# - Python 3.11–3.13 with venv and Tkinter: if none is found, uv installs Python 3.12 into this
-#   project's .local/uv folder (no sudo needed; uv itself goes there too if missing).
+# - Python 3.12 with venv and Tkinter (the single project version, see makethemd/paths.py):
+#   if none is found, uv installs it into this project's .local/uv folder (no sudo needed;
+#   uv itself goes there too if missing).
 # - System packages (GTK and libsecret for the window, ffmpeg, Node.js): installed with apt
 #   after asking, since that needs sudo. On other distributions they are listed instead.
-# Later starts skip these checks.
+# Later starts skip these checks. A .venv made with another Python version is recreated.
 
 CDPATH= cd -- "$(dirname -- "$0")" || exit 1
 venv_python="$PWD/.venv/bin/python"
@@ -47,7 +48,7 @@ has_library() {
 }
 
 python_supported() {
-    "$1" -c 'import sys, tkinter; sys.exit(not ((3, 11) <= sys.version_info[:2] <= (3, 13)))' \
+    "$1" -c 'import sys, tkinter; sys.exit(sys.version_info[:2] != (3, 12))' \
         >/dev/null 2>&1
 }
 
@@ -56,14 +57,14 @@ python_usable() {
 }
 
 find_python() {
-    for candidate in python3.12 python3.13 python3.11 python3; do
+    for candidate in python3.12 python3; do
         if python_usable "$candidate"; then
             command -v "$candidate"
             return 0
         fi
     done
     if has uv; then
-        candidate=$(uv python find '>=3.11,<3.14' 2>/dev/null) && python_usable "$candidate" &&
+        candidate=$(uv python find 3.12 2>/dev/null) && python_usable "$candidate" &&
             printf '%s\n' "$candidate"
         return
     fi
@@ -83,7 +84,7 @@ install_uv() {
 }
 
 install_python() {
-    say 'No Python 3.11–3.13 with venv and Tkinter was found.'
+    say 'No Python 3.12 with venv and Tkinter was found.'
     ask 'Install Python 3.12 into the project folder (.local/uv) with uv (no sudo needed)?' y || return 1
     install_uv || {
         warn 'Could not install uv. Install curl or wget, or install uv yourself: https://docs.astral.sh/uv/'
@@ -148,18 +149,20 @@ if ! "$venv_python" -c '' >/dev/null 2>&1; then
     say 'First start: checking the requirements...'
     check_system_packages
     check_optional_tools
+    setup_python=
+elif ! python_supported "$venv_python"; then
+    say 'The project .venv uses another Python version; it will be recreated with Python 3.12.'
+    setup_python=
+fi
 
+if [ -z "$setup_python" ]; then
     if ! setup_python=$(find_python); then
         install_python && setup_python=$(find_python) || {
-            warn 'Install Python 3.11–3.13 with venv and Tkinter (3.12 recommended). See the README.'
+            warn 'Install Python 3.12 with venv and Tkinter. See the README.'
             exit 1
         }
     fi
     say "Using $setup_python"
-elif ! python_supported "$venv_python"; then
-    warn 'The project .venv needs Python 3.11–3.13 with Tkinter.'
-    warn 'Rename or delete the .venv folder and start again to create a new one.'
-    exit 1
 fi
 
 say 'Starting MakeThemd...'

@@ -5,6 +5,9 @@ from __future__ import annotations
 from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
+# Az egész projekt (app, OCR, CI) egyetlen Python-verzión fut: erre van wheel minden
+# csomagból (PaddlePaddle, PyTorch, pandas 3), így nem kell verziónként más-más build.
+PYTHON_VERSION = (3, 12)
 OUTPUT_DIR = PROJECT_ROOT / "output"
 # A Flet alapból az indított szkript mellett keresné (python -m esetén makethemd/assets).
 ASSETS_DIR = PROJECT_ROOT / "assets"

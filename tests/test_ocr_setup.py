@@ -175,9 +175,21 @@ class OCRSetupTests(unittest.TestCase):
             self.python.touch()
 
         with patch.object(ocr, "_install", side_effect=create), \
+             patch.object(ocr.sys, "version_info", (3, 12, 10)), \
              patch.object(ocr, "_run_python", side_effect=[result("[]"), result()]):
             ocr.ensure_ocr_environment()
         self.assertTrue(self.python.is_file())
+
+    def test_absent_venv_is_not_created_with_another_python(self):
+        self.python.unlink()
+        self.python.parent.rmdir()
+        self.venv.rmdir()
+        with patch.object(ocr, "_install") as install, \
+             patch.object(ocr.sys, "version_info", (3, 14, 2)):
+            with self.assertRaises(RuntimeError):
+                ocr.ensure_ocr_environment()
+        install.assert_not_called()
+        self.assertFalse(self.venv.exists())
 
     def test_unsupported_file_does_not_prepare_ocr(self):
         with patch.object(ocr, "ensure_ocr_environment") as setup:

@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Callable
 
 from makethemd.i18n import get_language, t
-from makethemd.paths import OCR_CACHE, PROJECT_ROOT
+from makethemd.paths import OCR_CACHE, PROJECT_ROOT, PYTHON_VERSION
 from .progress import OCRProgress, PROGRESS_PREFIX
 
 PROJECT_VENV = PROJECT_ROOT / ".venv"
@@ -133,6 +133,8 @@ def ensure_ocr_environment(progress: Callable[[str], None] | None = None) -> Non
         if not OCR_PYTHON.is_file():
             if PROJECT_VENV.exists():
                 raise RuntimeError(t("err_ocr_env", path=OCR_PYTHON))
+            if sys.version_info[:2] != PYTHON_VERSION:
+                raise RuntimeError(t("env_bad_python", version=sys.version.split()[0]))
             if progress:
                 progress(t("log_ocr_create_env"))
             # Isolated like setup_env.ensure_venv: setup_env later reuses this .venv for the whole

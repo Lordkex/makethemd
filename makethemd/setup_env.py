@@ -16,13 +16,11 @@ from pathlib import Path
 from makethemd.i18n import t
 from makethemd.output_utils import apply_saved_language
 from makethemd.ocr import ocr_utils
-from makethemd.paths import MARKITDOWN_DIR, PROJECT_ROOT, migrate_legacy_files
+from makethemd.paths import MARKITDOWN_DIR, PROJECT_ROOT, PYTHON_VERSION, migrate_legacy_files
 
 REQUIREMENTS = PROJECT_ROOT / "requirements.txt"
 MARKITDOWN = MARKITDOWN_DIR
 STAMP_NAME = "makethemd-env.json"
-# A PaddlePaddle-hez ezekre a Python-verziókra van Windows-wheel.
-SUPPORTED_PYTHONS = ((3, 10), (3, 11), (3, 12), (3, 13))
 TORCH_INDEX = "https://download.pytorch.org/whl/{build}"
 _TORCH_PROBE = "import torch; print('cuda' if torch.cuda.is_available() else 'cpu')"
 _APP_PROBE = "import flet, markitdown"
@@ -45,12 +43,24 @@ def venv_works() -> bool:
         return False
 
 
+def venv_python_version() -> tuple[int, int] | None:
+    probe = ocr_utils._run_python("-c", "import sys; print(*sys.version_info[:2])")
+    words = probe.stdout.split()
+    return (int(words[0]), int(words[1])) if probe.returncode == 0 and len(words) == 2 else None
+
+
 def ensure_venv() -> None:
-    if venv_works():
+    works = venv_works()
+    current = venv_python_version() if works else None
+    if current == PYTHON_VERSION:
         return
-    if sys.version_info[:2] not in SUPPORTED_PYTHONS:
+    if sys.version_info[:2] != PYTHON_VERSION:
         raise SetupError(t("env_bad_python", version=sys.version.split()[0]))
-    print(t("env_create"))
+    if works:
+        # más verzióval készült .venv: újra létrehozzuk, a csomagok a 3.12-es wheelekből jönnek
+        print(t("env_recreate", version=".".join(map(str, current)) if current else "?"))
+    else:
+        print(t("env_create"))
     # A globális csomagok nem látszódhatnak: egy ottani CPU-s torch elfedné a GPU-s telepítést.
     command = [sys.executable, "-m", "venv", "--clear", str(ocr_utils.PROJECT_VENV)]
     if subprocess.run(command, cwd=PROJECT_ROOT).returncode != 0:

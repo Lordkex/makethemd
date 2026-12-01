@@ -127,8 +127,29 @@ class VenvCreationTests(unittest.TestCase):
 
     def test_working_venv_is_not_touched(self):
         with patch.object(setup_env, "venv_works", return_value=True), \
+             patch.object(setup_env, "venv_python_version", return_value=(3, 12)), \
              patch.object(setup_env.subprocess, "run") as run:
             setup_env.ensure_venv()
+        run.assert_not_called()
+
+    def test_venv_with_another_python_is_recreated_with_312(self):
+        with patch.object(setup_env, "venv_works", return_value=True), \
+             patch.object(setup_env, "venv_python_version", return_value=(3, 13)), \
+             patch.object(setup_env.sys, "version_info", (3, 12, 10)), \
+             patch.object(setup_env.subprocess, "run",
+                          return_value=subprocess.CompletedProcess([], 0)) as run, \
+             patch("builtins.print") as printed:
+            setup_env.ensure_venv()
+        self.assertIn("--clear", run.call_args.args[0])
+        self.assertIn("3.13", printed.call_args.args[0])
+
+    def test_venv_with_another_python_is_kept_without_312(self):
+        with patch.object(setup_env, "venv_works", return_value=True), \
+             patch.object(setup_env, "venv_python_version", return_value=(3, 13)), \
+             patch.object(setup_env.sys, "version_info", (3, 13, 1)), \
+             patch.object(setup_env.subprocess, "run") as run:
+            with self.assertRaises(setup_env.SetupError):
+                setup_env.ensure_venv()
         run.assert_not_called()
 
 

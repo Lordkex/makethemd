@@ -47,7 +47,7 @@ By default the results go into the **`output/`** folder.
 
 | Tool | Needed for | Install |
 |---|---|---|
-| **Python 3.11–3.13** (3.12 recommended) | the app itself | [python.org](https://www.python.org/downloads/) (on Windows, tick “Add to PATH”) |
+| **Python 3.12** | the app itself (the whole project uses this one version) | [python.org](https://www.python.org/downloads/) (on Windows, tick “Add to PATH”) |
 | **ffmpeg** | audio and video processing | `winget install Gyan.FFmpeg` |
 | **Node.js** or **Deno** | YouTube downloads with yt-dlp (without one you may get `HTTP 403`) | `winget install OpenJS.NodeJS` |
 | **Calibre** (`ebook-convert`) | AZW3/MOBI/FB2/DjVu conversion | `winget install calibre` |
@@ -66,9 +66,10 @@ git clone https://github.com/Lordkex/makethemd.git
 cd makethemd
 ```
 
-On Windows, install Python 3.11–3.13 (3.12 recommended); on Linux the launcher can install it
-for you. Then use the launcher for your operating system
-below. The first start creates `.venv` and installs the Python dependencies:
+The whole project runs on **Python 3.12**: every dependency (PaddlePaddle, PyTorch, pandas)
+has wheels for it, so one environment serves the app, OCR and CI alike. On Windows, install
+Python 3.12; on Linux the launcher can install it for you. Then use the launcher for your
+operating system below. The first start creates `.venv` and installs the Python dependencies:
 
 - with an NVIDIA GPU and driver 560 or newer: the CUDA builds of PyTorch (Whisper) and
   PaddlePaddle (OCR), a one-time download of several GB;
@@ -82,7 +83,7 @@ GPU build cannot use the card, the app falls back to the CPU build.
 Use a graphical desktop session. On the first start `./makethemd.sh` checks the requirements
 and installs what is missing:
 
-- **Python:** if no Python 3.11–3.13 with `venv` and Tkinter is found (for example on Ubuntu
+- **Python:** if no Python 3.12 with `venv` and Tkinter is found (for example on Ubuntu
   26.04, which ships only Python 3.14), it offers to install Python 3.12 with
   [uv](https://docs.astral.sh/uv/guides/install-python/). Everything stays inside the project
   folder: uv (if it is not installed yet), the Python and its download cache go into `.local/uv`,
@@ -98,8 +99,8 @@ To install the system packages yourself on Ubuntu:
 sudo apt install libgtk-3-0t64 libsecret-1-0 ffmpeg nodejs
 ```
 
-If an existing `.venv` uses an unsupported Python version, rename or delete it before
-starting the launcher so it can create a new one.
+If an existing `.venv` was made with another Python version, both launchers recreate it with
+Python 3.12 on the next start (the packages are downloaded again).
 
 ---
 
@@ -190,11 +191,9 @@ that keeps updating while the worker is busy.
 For PDFs, the panel reports the current page, total pages and whether it is reading text,
 running whole-page OCR or reusing a cached page.
 
-If `.venv` is absent, the OCR setup creates it with the Python running the app, retaining access
-to system packages for older installations that installed the app globally. An existing
-but broken `.venv` is reported rather than overwritten. Use a Python version supported by
-PaddlePaddle (Python 3.12 or 3.13 on 64-bit Windows); an incompatible interpreter is not
-automatically replaced. The system Python is never an installation target.
+If `.venv` is absent, the OCR setup creates an isolated one with the Python running the app,
+which must be Python 3.12. An existing but broken `.venv` is reported rather than overwritten.
+The system Python is never an installation target.
 
 The first run needs internet access for packages and models and can take several minutes.
 Models are cached in `.local/ocr-cache`; subsequent runs can work offline. Failed installations
@@ -215,8 +214,8 @@ Test:
 
 - **Incomplete project environment:** repair or recreate `.venv`, then reinstall the app dependencies.
 - **Installation fails:** the log includes pip's error. Check the connection and retry OCR.
-- **`No matching distribution found for paddlepaddle`:** use Python 3.12 or 3.13 for `.venv`
-  on 64-bit Windows. The app cannot install a wheel unsupported by the current Python.
+- **`No matching distribution found for paddlepaddle`:** `.venv` must use Python 3.12 (64-bit).
+  Delete `.venv` and start the launcher again to recreate it.
 - **Manual installation / repair:** run
   `.\.venv\Scripts\python.exe -m pip install -r requirements-ocr.txt` from the project root.
 - **Model download fails:** check your internet connection, proxy and firewall.

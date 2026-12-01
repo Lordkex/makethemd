@@ -7,28 +7,29 @@ echo Starting MakeThemd...
 set "VENV_PY=%~dp0.venv\Scripts\python.exe"
 set "SETUP_PY="
 
-"%VENV_PY%" -c "" >nul 2>nul
+rem The whole project runs on Python 3.12 (see makethemd\paths.py).
+set "IS_312=import sys; sys.exit(sys.version_info[:2] != (3, 12))"
+
+"%VENV_PY%" -c "%IS_312%" >nul 2>nul
 if not errorlevel 1 (
     set SETUP_PY="%VENV_PY%"
     goto :setup
 )
 
-rem First start on this machine: PaddlePaddle has no wheels for Python 3.14 or newer.
-for %%v in (3.12 3.13 3.11 3.10) do (
-    py -%%v -c "" >nul 2>nul
-    if not errorlevel 1 (
-        set "SETUP_PY=py -%%v"
-        goto :setup
-    )
+rem First start, or a .venv made with another Python: setup_env (re)creates it with 3.12.
+py -3.12 -c "" >nul 2>nul
+if not errorlevel 1 (
+    set "SETUP_PY=py -3.12"
+    goto :setup
 )
-python -c "" >nul 2>nul
+python -c "%IS_312%" >nul 2>nul
 if not errorlevel 1 (
     set "SETUP_PY=python"
     goto :setup
 )
 
 echo.
-echo Python was not found on this system.
+echo Python 3.12 was not found on this system.
 echo Install Python 3.12 and enable the "Add to PATH" option.
 echo See the README for the installation steps.
 pause
