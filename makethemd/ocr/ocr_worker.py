@@ -11,13 +11,14 @@ from pathlib import Path
 from typing import Any, Iterable
 
 # Always use this repository's converters, including on an older global installation.
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "packages" / "markitdown" / "src"))
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "packages" / "markitdown" / "src"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-import paddleocr_tools.no_torch  # noqa: F401  (must precede anything that can load Paddle)
+import makethemd.ocr.no_torch  # noqa: F401  (must precede anything that can load Paddle)
 from PIL import Image, ImageDraw
-from paddleocr_tools.progress import emit_progress
-from i18n import set_language
+from makethemd.ocr.progress import emit_progress
+from makethemd.i18n import set_language
+from makethemd.paths import OCR_CACHE
 
 OFFICE_MEDIA_PREFIXES = {
     ".docx": ("word/media/",),
@@ -161,11 +162,11 @@ def main() -> int:
 
     try:
         if args.convert and args.source.suffix.lower() == ".pdf":
-            from paddleocr_tools.pdf_ocr import convert_pdf
+            from makethemd.ocr.pdf_ocr import convert_pdf
 
             payload = convert_pdf(
                 args.source.resolve(), create_ocr_engine, ocr_image_bytes, emit_progress,
-                cache_root=Path(__file__).resolve().parents[1] / ".ocr-cache" / "pdf-pages",
+                cache_root=OCR_CACHE / "pdf-pages",
             )
         else:
             payload = process_conversion(args)

@@ -3,13 +3,13 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-import app
-import output_utils
-from i18n import DEFAULT_LANGUAGE, set_language, t
+from makethemd import app
+from makethemd import output_utils
+from makethemd.i18n import DEFAULT_LANGUAGE, set_language, t
 
 
 PROJECT = Path(app.__file__).resolve().parent
-MODULES = ["app.py", "output_utils.py", "updater.py", "facebook_audio.py", "paddleocr_tools/ocr_utils.py"]
+MODULES = ["app.py", "output_utils.py", "updater.py", "facebook_audio.py", "ocr/ocr_utils.py"]
 
 
 class DialogTests(unittest.TestCase):

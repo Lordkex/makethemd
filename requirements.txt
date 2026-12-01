@@ -38,7 +38,7 @@ pydub==0.25.1
 # automatikusan a projekt .venv környezetébe települnek.
 
 # Audio átírás – Whisper (Google Speech helyett)
-# A torch GPU-s vagy CPU-s buildjét a setup_env.py választja ki a gép alapján.
+# A torch GPU-s vagy CPU-s buildjét a makethemd/setup_env.py választja ki a gép alapján.
 openai-whisper
 
 # YouTube

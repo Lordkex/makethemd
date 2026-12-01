@@ -1,7 +1,7 @@
 import string
 import unittest
 
-import i18n
+from makethemd import i18n
 
 
 def placeholders(text: str) -> set[str]:

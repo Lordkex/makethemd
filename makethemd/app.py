@@ -12,24 +12,26 @@ from pathlib import Path
 from urllib.parse import urlparse
 import importlib
 
-local_appdata = os.environ.get("LOCALAPPDATA", "")
-FFMPEG_BIN = str(
-    Path(local_appdata) / "Microsoft" / "WinGet" / "Packages" /
-    "Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe" / "ffmpeg-8.1.1-full_build" / "bin"
-)
-if FFMPEG_BIN not in os.environ["PATH"]:
-    os.environ["PATH"] = FFMPEG_BIN + os.pathsep + os.environ["PATH"]
+if os.name == "nt":
+    local_appdata = os.environ.get("LOCALAPPDATA", "")
+    FFMPEG_BIN = str(
+        Path(local_appdata) / "Microsoft" / "WinGet" / "Packages" /
+        "Gyan.FFmpeg_Microsoft.Winget.Source_8wekyb3d8bbwe" / "ffmpeg-8.1.1-full_build" / "bin"
+    )
+    if FFMPEG_BIN not in os.environ["PATH"]:
+        os.environ["PATH"] = FFMPEG_BIN + os.pathsep + os.environ["PATH"]
 
 import flet as ft
 from markitdown import MarkItDown
 from markitdown.converters._youtube_converter import IS_YOUTUBE_TRANSCRIPT_CAPABLE
-from facebook_audio import convert_to_mp3, download_facebook_audio, is_facebook_url
-from i18n import LANGUAGES, get_language, set_language, t, tn
-from output_utils import (
+from makethemd.facebook_audio import convert_to_mp3, download_facebook_audio, is_facebook_url
+from makethemd.i18n import LANGUAGES, get_language, set_language, t, tn
+from makethemd.output_utils import (
     FAILED_LINKS_NAME, apply_saved_language, choose_output_path, confirm_overwrite_links, read_failed_links,
     record_link_result, load_settings, save_settings, saved_output_dir,
 )
-from paddleocr_tools.ocr_utils import OCR_EXTENSIONS, convert_file_with_ocr, ensure_ocr_environment
+from makethemd.ocr.ocr_utils import OCR_EXTENSIONS, convert_file_with_ocr, ensure_ocr_environment
+from makethemd.paths import OUTPUT_DIR
 
 apply_saved_language()
 
@@ -38,7 +40,7 @@ logging.getLogger("pdfminer").setLevel(logging.ERROR)
 logging.getLogger("pdfminer").propagate = False
 
 # abszolút út: a felirat-lekérés átmenetileg cwd-t vált (yt-dlp write_pages), a mentés ne csússzon el
-OUTPUT = Path("output").resolve()
+OUTPUT = OUTPUT_DIR
 OUTPUT.mkdir(exist_ok=True)
 
 # Monokai Ristretto

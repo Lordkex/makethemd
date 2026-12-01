@@ -2,8 +2,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
-import app
-from output_utils import (
+from makethemd import app
+from makethemd.output_utils import (
     FAILED_LINKS_NAME, LEGACY_FAILED_LINKS_NAME, read_failed_links, record_link_result,
     save_settings, saved_output_dir,
 )

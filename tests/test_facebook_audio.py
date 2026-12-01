@@ -6,9 +6,9 @@ from unittest.mock import MagicMock, patch
 
 import requests
 
-import app
-import facebook_audio
-from i18n import set_language
+from makethemd import app
+from makethemd import facebook_audio
+from makethemd.i18n import set_language
 
 
 def setUpModule():

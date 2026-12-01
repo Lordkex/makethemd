@@ -1,7 +1,7 @@
 import unittest
 from unittest.mock import MagicMock, patch
 
-import app
+from makethemd import app
 
 
 URL = "https://www.youtube.com/watch?v=1CFgwfD_xYQ"

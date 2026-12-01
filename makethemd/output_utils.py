@@ -7,17 +7,14 @@ from datetime import datetime
 from pathlib import Path
 from tkinter import messagebox
 
-from i18n import detect_language, set_language, t, tn
+from makethemd.i18n import detect_language, set_language, t, tn
+from makethemd.paths import SETTINGS_PATH
 
 # A kimeneti mappában tartott lista a sikertelen linkekről, későbbi újrapróbáláshoz.
 # Sima .txt, így a „Linklista (.txt) betöltése” gombbal is visszatölthető.
 FAILED_LINKS_NAME = "_failed_links.txt"
 # korábbi verziók ezen a néven mentették; olvasáskor még figyelembe vesszük
 LEGACY_FAILED_LINKS_NAME = "_sikertelen_linkek.txt"
-
-
-# Felhasználói beállítások (pl. utoljára választott kimeneti mappa) újraindítások között.
-SETTINGS_PATH = Path(__file__).resolve().parent / "settings.json"
 
 
 def load_settings(path: Path = SETTINGS_PATH) -> dict:
@@ -31,6 +28,7 @@ def load_settings(path: Path = SETTINGS_PATH) -> dict:
 def save_settings(path: Path = SETTINGS_PATH, **changes) -> None:
     data = {**load_settings(path), **changes}
     try:
+        path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
     except OSError as ex:
         logging.getLogger(__name__).warning("A beállítások nem menthetők: %s", ex)

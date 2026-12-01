@@ -7,7 +7,7 @@ from pathlib import Path
 if not __package__:
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from paddleocr_tools.ocr_utils import OCR_PYTHON, run_ocr_worker
+from makethemd.ocr.ocr_utils import OCR_PYTHON, run_ocr_worker
 
 
 def main() -> int:

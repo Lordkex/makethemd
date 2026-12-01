@@ -36,12 +36,12 @@ exit /b 1
 
 :setup
 rem Creates .venv on the first start and picks the GPU or CPU engines for this machine.
-%SETUP_PY% "%~dp0setup_env.py"
+%SETUP_PY% -m makethemd.setup_env
 if errorlevel 1 goto :failed
 
 rem weekly update of the downloader packages; the app starts even if it fails
-"%VENV_PY%" "%~dp0updater.py"
-"%VENV_PY%" "%~dp0app.py"
+"%VENV_PY%" -m makethemd.updater
+"%VENV_PY%" -m makethemd
 if not errorlevel 1 exit /b 0
 echo.
 echo The app stopped with an error.

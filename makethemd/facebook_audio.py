@@ -8,7 +8,7 @@ from urllib.parse import urlparse
 
 import requests
 
-from i18n import t
+from makethemd.i18n import t
 
 
 FDOWN_API = "https://fdown.tools/api/api/video-info"

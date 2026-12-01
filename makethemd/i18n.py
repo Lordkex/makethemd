@@ -91,7 +91,7 @@ STRINGS: dict[str, dict[str, str]] = {
         "method_whisper": "[whisper]",
         "log_retry_loaded": "↻  {n} sikertelen link visszatöltve a linklistába ({name}) – indítsd a Konvertálást.",
         "log_outdated": "↻  A hiba elavult letöltőre utal – a következő indításkor "
-                        "(start_makethemd.bat) automatikusan frissítem a yt-dlp-t.",
+                        "(makethemd.bat / makethemd.sh) automatikusan frissítem a yt-dlp-t.",
         "log_ocr_failed": "PaddleOCR nem indítható: {error}",
         "log_ocr_setup": "Lásd a README „Local image OCR” szakaszát.",
         "log_yt_pause": "szünet a YouTube-kérések között ({n} mp)...",
@@ -310,7 +310,7 @@ STRINGS: dict[str, dict[str, str]] = {
         "log_retry_loaded": "↻  {n} failed links reloaded into the link list ({name}) – press Convert.",
         "log_retry_loaded_one": "↻  1 failed link reloaded into the link list ({name}) – press Convert.",
         "log_outdated": "↻  The error suggests an outdated downloader – yt-dlp will be updated "
-                        "automatically on the next start (start_makethemd.bat).",
+                        "automatically on the next start (makethemd.bat / makethemd.sh).",
         "log_ocr_failed": "PaddleOCR could not start: {error}",
         "log_ocr_setup": "See the “Local image OCR” section of the README.",
         "log_yt_pause": "pausing between YouTube requests ({n} s)...",

@@ -2,8 +2,8 @@ import unittest
 from datetime import datetime, timedelta
 from unittest.mock import patch
 
-import app
-import updater
+from makethemd import app
+from makethemd import updater
 
 
 NOW = datetime(2026, 10, 25, 12, 0)

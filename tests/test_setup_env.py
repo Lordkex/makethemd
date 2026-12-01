@@ -5,8 +5,8 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-import setup_env
-from paddleocr_tools import ocr_utils
+from makethemd import setup_env
+from makethemd.ocr import ocr_utils
 
 
 def installs(pip):

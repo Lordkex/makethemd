@@ -12,14 +12,13 @@ from collections import deque
 from pathlib import Path
 from typing import Callable
 
-from i18n import get_language, t
+from makethemd.i18n import get_language, t
+from makethemd.paths import OCR_CACHE, PROJECT_ROOT
 from .progress import OCRProgress, PROGRESS_PREFIX
 
-PROJECT_ROOT = Path(__file__).resolve().parents[1]
 PROJECT_VENV = PROJECT_ROOT / ".venv"
 OCR_PYTHON = PROJECT_VENV / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
 OCR_WORKER = Path(__file__).resolve().with_name("ocr_worker.py")
-OCR_CACHE = PROJECT_ROOT / ".ocr-cache"
 OCR_REQUIREMENTS = PROJECT_ROOT / "requirements-ocr.txt"
 OCR_EXTENSIONS = {".docx", ".pptx", ".xlsx", ".pdf", ".bmp", ".gif", ".jpeg", ".jpg",
                   ".png", ".tif", ".tiff", ".webp"}
@@ -34,7 +33,7 @@ _environment_ready = False
 # no_torch must come first, see that module. Runs from PROJECT_ROOT, so the package is importable.
 _IMPORT_CHECK = (
     "import sys\n"
-    "import paddleocr_tools.no_torch\n"
+    "import makethemd.ocr.no_torch\n"
     "try:\n"
     "    from paddleocr import PaddleOCR\n"
     "    import paddle, PIL, pymupdf\n"
@@ -187,7 +186,7 @@ def ocr_environment() -> dict[str, str]:
             "MAKETHEMD_UI_LANGUAGE": get_language(),
         }
     )
-    OCR_CACHE.mkdir(exist_ok=True)
+    OCR_CACHE.mkdir(parents=True, exist_ok=True)
     return environment
 
 

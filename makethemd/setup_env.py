@@ -1,6 +1,6 @@
 """A projekt .venv környezetének kialakítása és karbantartása indításkor.
 
-A start_makethemd.bat futtatja az app előtt. Első induláskor (új gépen) létrehozza a
+A makethemd.bat / makethemd.sh futtatja az app előtt. Első induláskor (új gépen) létrehozza a
 .venv-et, és a hardverhez illő motorokat telepíti: használható NVIDIA GPU esetén a CUDA-s
 PyTorch és PaddlePaddle kerül fel, különben a CPU-s. Később csak akkor dolgozik, ha a
 csomaglista vagy a GPU megléte változott; minden más indítás azonnal továbblép.
@@ -13,13 +13,13 @@ import subprocess
 import sys
 from pathlib import Path
 
-from i18n import t
-from output_utils import apply_saved_language
-from paddleocr_tools import ocr_utils
+from makethemd.i18n import t
+from makethemd.output_utils import apply_saved_language
+from makethemd.ocr import ocr_utils
+from makethemd.paths import MARKITDOWN_DIR, PROJECT_ROOT, migrate_legacy_files
 
-PROJECT_ROOT = ocr_utils.PROJECT_ROOT
 REQUIREMENTS = PROJECT_ROOT / "requirements.txt"
-MARKITDOWN = PROJECT_ROOT / "packages" / "markitdown"
+MARKITDOWN = MARKITDOWN_DIR
 STAMP_NAME = "makethemd-env.json"
 # A PaddlePaddle-hez ezekre a Python-verziókra van Windows-wheel.
 SUPPORTED_PYTHONS = ((3, 10), (3, 11), (3, 12), (3, 13))
@@ -112,6 +112,7 @@ def app_can_start() -> bool:
 
 def main() -> int:
     """0, ha az app elindítható; a részleges hibát a következő indítás újrapróbálja."""
+    migrate_legacy_files()
     apply_saved_language()
     try:
         ensure_venv()

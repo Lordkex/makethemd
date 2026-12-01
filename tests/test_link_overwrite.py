@@ -4,7 +4,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
-import app
+from makethemd import app
 from test_ocr_ui import walk
 
 

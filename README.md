@@ -1,8 +1,8 @@
 # MakeThemd 
 [![XERJ Corpus Hub contributor](https://hub.xerj.org/contributors/Lordkex/badge.svg)](https://hub.xerj.org/contributors/Lordkex)
 
-A Windows desktop app that **turns files and links into Markdown (`.md`)**, from documents and
-e-books to audio files, YouTube videos and social media clips.
+A desktop app for Windows and Linux that **turns files and links into Markdown (`.md`)**,
+from documents and e-books to audio files, YouTube videos and social media clips.
 
 The interface is available in **English and Hungarian**. Use the language switch in the top-right
 corner to change it at any time.
@@ -47,13 +47,13 @@ By default the results go into the **`output/`** folder.
 
 | Tool | Needed for | Install |
 |---|---|---|
-| **Python 3.10–3.14** | the app itself | [python.org](https://www.python.org/downloads/) (tick “Add to PATH”) |
+| **Python 3.11–3.13** | the app itself | [python.org](https://www.python.org/downloads/) (on Windows, tick “Add to PATH”) |
 | **ffmpeg** | audio and video processing | `winget install Gyan.FFmpeg` |
 | **Node.js** or **Deno** | YouTube downloads with yt-dlp (without one you may get `HTTP 403`) | `winget install OpenJS.NodeJS` |
 | **Calibre** (`ebook-convert`) | AZW3/MOBI/FB2/DjVu conversion | `winget install calibre` |
 | **exiftool** | image metadata (optional) | `winget install exiftool` |
 
-> **ffmpeg path:** the top of `app.py` adds the WinGet `Gyan.FFmpeg` install folder
+> **Windows ffmpeg path:** the top of `makethemd/app.py` adds the WinGet `Gyan.FFmpeg` install folder
 > (`ffmpeg-8.1.1-full_build`) to `PATH`. If you have a different version or location, edit the path
 > there. If `ffmpeg -version` already works in your terminal, you don't need to change anything.
 
@@ -61,13 +61,13 @@ By default the results go into the **`output/`** folder.
 
 ## Installation
 
-```powershell
+```sh
 git clone https://github.com/Lordkex/makethemd.git
 cd makethemd
 ```
 
-Install Python 3.10–3.13 (3.12 recommended; PaddlePaddle has no builds for 3.14 yet), then run
-`start_makethemd.bat`. The first start creates `.venv` and installs everything into it:
+Install Python 3.11–3.13 (3.12 recommended), then use the launcher for your operating system
+below. The first start creates `.venv` and installs the Python dependencies:
 
 - with an NVIDIA GPU and driver 560 or newer: the CUDA builds of PyTorch (Whisper) and
   PaddlePaddle (OCR), a one-time download of several GB;
@@ -76,24 +76,46 @@ Install Python 3.10–3.13 (3.12 recommended; PaddlePaddle has no builds for 3.1
 Later starts only redo this when the package lists change or a GPU appears or disappears. If the
 GPU build cannot use the card, the app falls back to the CPU build.
 
+### Linux prerequisites
+
+Use a graphical desktop session and a Python installation with `venv` and Tkinter support.
+For example, on Ubuntu 24.04 with the system Python 3.12:
+
+```sh
+sudo apt install python3-venv python3-tk libgtk-3-0t64 libsecret-1-0
+```
+
+If your distribution ships a newer Python, you can install 3.12 with
+[`uv python install 3.12`](https://docs.astral.sh/uv/guides/install-python/) and make sure
+`python3.12` is on your `PATH`. If an existing `.venv` uses an unsupported Python version,
+rename it before starting the launcher so it can create a new one.
+
+Install `ffmpeg` for audio and video processing, `nodejs` or Deno for yt-dlp downloads, and
+`calibre` for the extra e-book formats you use.
+
 ---
 
 ## Running
 
-```powershell
-start_makethemd.bat
-```
-or directly:
-```powershell
-python app.py
+On Linux:
+
+```sh
+./makethemd.sh
 ```
 
-`start_makethemd.bat` prepares and uses the project's `.venv` (see above) and
-updates the downloader packages (`yt-dlp[default]`, `youtube-transcript-api`)
-once a week. If the app runs into an error that points to an outdated downloader (e.g.
-`403 Forbidden`), the update runs on the next start, and if the new version fails to load, the
-previous one is restored. `python app.py` skips this step; you can run it by hand with
-`python updater.py`.
+On Windows:
+
+```powershell
+makethemd.bat
+```
+
+Both launchers prepare and use the project's `.venv` and update the downloader packages
+(`yt-dlp[default]`, `youtube-transcript-api`) once a week. If the app runs into an error that
+points to an outdated downloader (e.g. `403 Forbidden`), the update runs on the next start.
+If the new version fails to load, the previous one is restored. For a direct start, run
+`.venv/bin/python -m makethemd` on Linux or
+`.\.venv\Scripts\python.exe -m makethemd` on Windows from the project root. The same interpreter can run
+`-m makethemd.updater` manually.
 
 ### Usage
 
@@ -149,7 +171,7 @@ order. PDF page headings identify the source page. On readable pages, text in em
 diagrams is still recognized and included with that page; duplicate images and image masks
 are skipped. The table formatter runs only when actual ruled tables are detected.
 
-Completed whole-page recognitions are cached under `.ocr-cache/pdf-pages`, keyed by the
+Completed whole-page recognitions are cached under `.local/ocr-cache/pdf-pages`, keyed by the
 PDF contents and OCR settings. Retrying a failed conversion reuses completed pages; changing
 the PDF invalidates its cache. A page that cannot be recognized stops conversion with its
 page number instead of silently producing broken text.
@@ -167,7 +189,7 @@ PaddlePaddle (Python 3.12 or 3.13 on 64-bit Windows); an incompatible interprete
 automatically replaced. The system Python is never an installation target.
 
 The first run needs internet access for packages and models and can take several minutes.
-Models are cached in `.ocr-cache`; subsequent runs can work offline. Failed installations
+Models are cached in `.local/ocr-cache`; subsequent runs can work offline. Failed installations
 are retried on the next OCR request. Already available dependencies are not reinstalled.
 
 With an NVIDIA GPU (driver 560 or newer), setup replaces the CPU build of PaddlePaddle in `.venv`
@@ -178,7 +200,7 @@ OCR keeps working on the CPU and setup tries again the next time the app starts.
 
 Test:
 ```powershell
-.\.venv\Scripts\python.exe -m paddleocr_tools.test_ocr
+.\.venv\Scripts\python.exe tests\test_ocr.py
 ```
 
 ### Troubleshooting

@@ -8,7 +8,7 @@ from unittest.mock import MagicMock, patch
 import pymupdf
 from PIL import Image, ImageDraw
 
-from paddleocr_tools.pdf_ocr import convert_pdf, page_needs_ocr, text_is_unreliable
+from makethemd.ocr.pdf_ocr import convert_pdf, page_needs_ocr, text_is_unreliable
 
 
 class TextQualityTests(unittest.TestCase):

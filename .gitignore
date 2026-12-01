@@ -131,6 +131,7 @@ celerybeat.pid
 .env
 .venv
 .venv-ocr/
+.local/
 .ocr-cache/
 .uv-cache/
 env/
@@ -181,3 +182,6 @@ output/*
 !output/.gitkeep
 sources/*
 !sources/.gitkeep
+
+# Hibakeresés közben keletkező ideiglenes fájlok
+tmp/

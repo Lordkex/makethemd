@@ -1,11 +1,11 @@
 """A letöltő-csomagok (yt-dlp, youtube-transcript-api) frissítése indításkor.
 
-A start_makethemd.bat futtatja az app előtt. Csak ezekhez nyúl: a YouTube gyakran
+A makethemd.bat / makethemd.sh futtatja az app előtt. Csak ezekhez nyúl: a YouTube gyakran
 változik, és ezek attól romlanak el; a többi csomag (Flet, PyTorch, markitdown) marad.
 
 - legfeljebb hetente egyszer ellenőriz (a PyPI-n van-e újabb verzió),
 - ha az app futás közben elavult letöltőre utaló hibát látott, a következő
-  indításkor azonnal frissít (settings.json "force_update"),
+  indításkor azonnal frissít (.local/settings.json "force_update"),
 - ha a frissített csomag nem töltődik be, visszaállítja az előző verziót.
 """
 from __future__ import annotations
@@ -17,8 +17,8 @@ import urllib.request
 from datetime import datetime, timedelta
 from importlib import metadata
 
-from i18n import t
-from output_utils import apply_saved_language, load_settings, save_settings
+from makethemd.i18n import t
+from makethemd.output_utils import apply_saved_language, load_settings, save_settings
 
 # pip-név → PyPI-név (a [default] hozza a yt-dlp-ejs-t a YouTube JS-kihívásához)
 PACKAGES = {"yt-dlp": "yt-dlp[default]", "yt-dlp-ejs": "yt-dlp-ejs", "youtube-transcript-api": "youtube-transcript-api"}

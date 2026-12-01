@@ -10,7 +10,7 @@ import unicodedata
 from pathlib import Path
 from typing import Callable, Any
 
-from i18n import t
+from makethemd.i18n import t
 
 _CACHE_VERSION = b"pdf-page-ocr-v1;paddleocr=3.7.0;lang=hu;dpi=200;max-side=2800"
 

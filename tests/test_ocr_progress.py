@@ -4,9 +4,9 @@ import unittest
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
-from paddleocr_tools import ocr_utils as ocr
-from paddleocr_tools import ocr_worker as worker
-from paddleocr_tools.progress import PROGRESS_PREFIX
+from makethemd.ocr import ocr_utils as ocr
+from makethemd.ocr import ocr_worker as worker
+from makethemd.ocr.progress import PROGRESS_PREFIX
 
 
 class StreamProgressTests(unittest.TestCase):

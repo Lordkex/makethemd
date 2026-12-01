@@ -4,8 +4,8 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
-import app
-from paddleocr_tools.progress import OCRProgress
+from makethemd import app
+from makethemd.ocr.progress import OCRProgress
 
 
 def walk(controls):
