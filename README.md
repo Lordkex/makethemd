@@ -1,8 +1,17 @@
 # MakeThemd 
+[![Tests](https://github.com/Lordkex/makethemd/actions/workflows/tests.yml/badge.svg)](https://github.com/Lordkex/makethemd/actions/workflows/tests.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+![Python 3.12](https://img.shields.io/badge/python-3.12-3776AB?logo=python&logoColor=white)
+![Platform: Windows | Linux](https://img.shields.io/badge/platform-Windows%20%7C%20Linux-lightgrey)
+[![Fork of MarkItDown](https://img.shields.io/badge/fork%20of-microsoft%2Fmarkitdown-555?logo=github)](https://github.com/microsoft/markitdown)
 [![XERJ Corpus Hub contributor](https://hub.xerj.org/contributors/Lordkex/badge.svg)](https://hub.xerj.org/contributors/Lordkex)
 
 A desktop app for Windows and Linux that **turns files and links into Markdown (`.md`)**,
 from documents and e-books to audio files, YouTube videos and social media clips.
+
+<p align="center">
+  <img src="docs/screenshots/main-window.png" alt="MakeThemd main window after converting three files and a YouTube link" width="480">
+</p>
 
 The interface is available in **English and Hungarian**. Use the language switch in the top-right
 corner to change it at any time.
@@ -40,6 +49,15 @@ corner to change it at any time.
   [PaddleOCR](https://github.com/PaddlePaddle/PaddleOCR). No API key is needed.
 
 By default the results go into the **`output/`** folder.
+
+## Screenshots
+
+| Start screen | Supported file types |
+|---|---|
+| <img src="docs/screenshots/start-screen.png" alt="The start screen with the file, link and output sections" width="380"> | <img src="docs/screenshots/supported-formats.png" alt="The supported file types, shown when you point at the info icon" width="380"> |
+
+Point at the **ⓘ** icon in the top bar to see the supported file types. After a conversion the
+log lists every file and link with its output file, as in the screenshot at the top.
 
 ---
 
